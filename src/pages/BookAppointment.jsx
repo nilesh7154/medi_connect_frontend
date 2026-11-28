@@ -10,6 +10,7 @@ import {
 } from "react-icons/fa";
 import { useDispatch } from "react-redux";
 import { addAppointment } from "../features/appointments/appointmentSlice"; // ✅ correct path
+// import {data} from "./Appointments";
 
 function BookAppointment() {
   const dispatch = useDispatch();
@@ -112,6 +113,8 @@ function BookAppointment() {
         reason: "",
         address: "",
       });
+      // Note: fs.appendFile removed – browser environment does not support Node.js fs module
+      console.log(formData, 'appointment submitted');
       setErrors({});
     } else {
       setErrors(formErrors);
@@ -333,7 +336,7 @@ function BookAppointment() {
                 type="submit"
                 className="w-full bg-primary hover:bg-primary-dark text-white font-semibold py-3 sm:py-4 px-6 rounded-lg shadow-md transition transform hover:scale-105"
               >
-                <FaCalendarAlt className="inline mr-2" /> Book Appointment
+                <FaCalendarAlt className="inline mr-2" /> Book Appointment22
               </button>
             </div>
 

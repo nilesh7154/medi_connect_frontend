@@ -1,5 +1,7 @@
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
+import { useSelector, useDispatch } from "react-redux";
+import { logout } from "../features/auth/authSlice";
 import {
   FaBars,
   FaTimes,
@@ -9,15 +11,17 @@ import {
 } from "react-icons/fa";
 
 export default function Navbar() {
-  const [isMobileMenuOpen, setMobileMenuOpen] = useState(true);
 
-  // Simulated logged-in state — later replace with Redux/Auth
-  const [isLoggedIn] = useState(false);
+  const [isMobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const dispatch = useDispatch();
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
 
   return (
     <nav className="bg-gradient-to-r from-blue-600 to-blue-800 shadow-md px-4 sticky top-0 z-50 backdrop-blur-md">
       <div className="mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-16">
+
           {/* Logo */}
           <Link to="/" className="flex items-center space-x-2">
             <FaHeartbeat className="text-white text-2xl animate-pulse" />
@@ -33,7 +37,7 @@ export default function Navbar() {
             <NavLink to="/book-appointment">Book Appointment</NavLink>
             <NavLink to="/appointments">My Appointments</NavLink>
 
-            {isLoggedIn ? (
+            {isAuthenticated ? (
               <>
                 <button className="relative text-white hover:text-yellow-300 transition duration-300">
                   <FaBell size={20} />
@@ -41,13 +45,21 @@ export default function Navbar() {
                     3
                   </span>
                 </button>
+
                 <Link
                   to="/profile"
                   className="flex items-center space-x-1 bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-md transition duration-300 border border-white/20"
                 >
                   <FaUserCircle size={18} />
-                  <span>Profile</span>
+                  <span>{user?.firstName || "Profile"}</span>
                 </Link>
+
+                <button
+                  onClick={() => dispatch(logout())}
+                  className="bg-red-500 hover:bg-red-600 text-white px-4 py-2 rounded-md transition duration-300"
+                >
+                  Logout
+                </button>
               </>
             ) : (
               <>
@@ -57,6 +69,7 @@ export default function Navbar() {
                 >
                   Login
                 </Link>
+
                 <Link
                   to="/register"
                   className="bg-yellow-500 hover:bg-yellow-600 text-white px-4 py-2 rounded-md transition duration-300 shadow-md"
@@ -76,50 +89,63 @@ export default function Navbar() {
               {isMobileMenuOpen ? <FaTimes size={24} /> : <FaBars size={24} />}
             </button>
           </div>
+
         </div>
       </div>
 
       {/* Mobile Dropdown */}
       {isMobileMenuOpen && (
-        <div className="md:hidden bg-blue-800/95 backdrop-blur-md border-t border-white/10 animate-slideDown">
+        <div className="md:hidden bg-blue-800/95 backdrop-blur-md border-t border-white/10">
           <div className="px-4 py-4 space-y-2">
+
             <MobileNavLink to="/" setMobileMenuOpen={setMobileMenuOpen}>
               Home
             </MobileNavLink>
+
             <MobileNavLink to="/find-doctors" setMobileMenuOpen={setMobileMenuOpen}>
               Find Doctors
             </MobileNavLink>
+
             <MobileNavLink to="/book-appointment" setMobileMenuOpen={setMobileMenuOpen}>
               Book Appointment
             </MobileNavLink>
+
             <MobileNavLink to="/appointments" setMobileMenuOpen={setMobileMenuOpen}>
               My Appointments
             </MobileNavLink>
 
-            {isLoggedIn ? (
+            {isAuthenticated ? (
               <>
-                <button className="flex items-center gap-2 text-white hover:bg-blue-700 rounded-md px-3 py-2 transition duration-300">
-                  <FaBell size={18} />
-                  <span>Notifications (3)</span>
-                </button>
                 <MobileNavLink to="/profile" setMobileMenuOpen={setMobileMenuOpen}>
                   Profile
                 </MobileNavLink>
+
+                <button
+                  onClick={() => {
+                    dispatch(logout());
+                    setMobileMenuOpen(false);
+                  }}
+                  className="block text-white bg-red-500 px-3 py-2 rounded-md"
+                >
+                  Logout
+                </button>
               </>
             ) : (
               <>
                 <MobileNavLink to="/login" setMobileMenuOpen={setMobileMenuOpen}>
                   Login
                 </MobileNavLink>
+
                 <Link
                   to="/register"
-                  className="block bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded-md transition duration-300"
+                  className="block bg-yellow-500 hover:bg-yellow-600 text-white px-3 py-2 rounded-md"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   Register
                 </Link>
               </>
             )}
+
           </div>
         </div>
       )}
@@ -127,7 +153,7 @@ export default function Navbar() {
   );
 }
 
-/* Reusable desktop link */
+/* Desktop link */
 function NavLink({ to, children }) {
   return (
     <Link
@@ -139,7 +165,7 @@ function NavLink({ to, children }) {
   );
 }
 
-/* Reusable mobile link */
+/* Mobile link */
 function MobileNavLink({ to, setMobileMenuOpen, children }) {
   return (
     <Link
