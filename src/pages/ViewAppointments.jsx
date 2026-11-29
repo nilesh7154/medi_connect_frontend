@@ -20,8 +20,10 @@ function ViewAppointments() {
     if (!user) return;
     if (user.role === "ADMIN") {
       dispatch(fetchAllAppointments());
-    } else {
+    } else if (user.id) {
       dispatch(fetchMyAppointments(user.id));
+    } else {
+      dispatch(fetchAllAppointments());
     }
   }, [dispatch, user]);
 
