@@ -1,18 +1,23 @@
 import React, { useState } from "react";
+import { useSelector } from "react-redux";
 import { User, Mail, Phone, Lock, Bell, Moon } from "lucide-react";
+import API from "../../api/api";
 
 function Settings() {
+  const { user } = useSelector((s) => s.auth);
+
   const [formData, setFormData] = useState({
-    name: "Admin User",
-    email: "admin@mediconnect.com",
-    phone: "+91 9876543210",
+    name: user?.name || "",
+    email: user?.email || "",
+    phone: user?.phone || "",
     password: "",
     confirmPassword: "",
     notifications: true,
     darkMode: false,
   });
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState(null);
 
-  // Handle input change
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setFormData({
@@ -21,19 +26,56 @@ function Settings() {
     });
   };
 
-  // Handle save
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
-    alert("✅ Settings saved successfully!");
-    console.log("Saved settings:", formData);
+    setMessage(null);
+
+    if (formData.password && formData.password !== formData.confirmPassword) {
+      setMessage({ type: "error", text: "Passwords do not match." });
+      return;
+    }
+
+    if (!user?.id) {
+      setMessage({ type: "error", text: "No logged-in user found." });
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const payload = {
+        name: formData.name,
+        email: formData.email,
+        phone: formData.phone,
+        ...(formData.password ? { password: formData.password } : {}),
+      };
+      const res = await API.put(`/users/${user.id}`, payload);
+      localStorage.setItem("user", JSON.stringify({ ...user, ...res.data }));
+      setFormData((prev) => ({ ...prev, password: "", confirmPassword: "" }));
+      setMessage({ type: "success", text: "✅ Settings saved successfully!" });
+    } catch {
+      setMessage({ type: "error", text: "Failed to save settings." });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="p-4 md:p-8 space-y-8">
-      {/* Page Title */}
       <h2 className="text-2xl md:text-3xl font-bold text-gray-800 text-center md:text-left">
         ⚙️ Settings
       </h2>
+
+      {message && (
+        <div
+          className={`rounded-lg px-4 py-3 text-sm border ${
+            message.type === "success"
+              ? "bg-green-50 border-green-200 text-green-700"
+              : "bg-red-50 border-red-200 text-red-700"
+          }`}
+        >
+          {message.text}
+        </div>
+      )}
 
       <form onSubmit={handleSave} className="space-y-8">
         {/* Profile Settings */}
@@ -97,7 +139,7 @@ function Settings() {
                 name="password"
                 value={formData.password}
                 onChange={handleChange}
-                placeholder="Enter new password"
+                placeholder="Leave blank to keep current"
                 className="w-full border rounded-lg px-3 py-2 mt-1 focus:ring-2 focus:ring-blue-500"
               />
             </div>
@@ -150,9 +192,10 @@ function Settings() {
         <div className="flex justify-center md:justify-end">
           <button
             type="submit"
-            className="bg-blue-600 text-white px-6 py-2 rounded-lg shadow hover:bg-blue-700 transition w-full md:w-auto"
+            disabled={saving}
+            className="bg-blue-600 text-white px-6 py-2 rounded-lg shadow hover:bg-blue-700 transition w-full md:w-auto disabled:opacity-60"
           >
-            Save Changes
+            {saving ? "Saving…" : "Save Changes"}
           </button>
         </div>
       </form>

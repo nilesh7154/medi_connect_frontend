@@ -1,65 +1,89 @@
 // src/App.jsx
-import React from "react";
+import React, { Suspense, lazy, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
-
-// Pages
-import Home from "./pages/Home";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import BookAppointment from "./pages/BookAppointment";
-import ViewAppointments from "./pages/ViewAppointments";
-import PatientProfile from "./pages/PatientProfile";
-import FindDoctors from "./pages/FindDoctors";
-import DoctorProfile from "./pages/DoctorProfile";
-import ViewDoctorProfile from "./pages/ViewDoctorProfile";
-import NotFound from "./pages/NotFound";
-
-// Admin Pages
-import AdminPanel from "./pages/AdminPanel";
-import ManageUsers from "./pages/admin/ManageUsers";
-import ManageDoctors from "./pages/admin/ManageDoctors";
-import ManageAppointments from "./pages/admin/ManageAppointments";
-import Settings from "./pages/admin/Settings";
-
-// Components
 import Navbar from "./components/Navbar";
+
+// ── Lazy-load every page (splits JS bundle → faster first load) ───────────
+const Home               = lazy(() => import("./pages/Home"));
+const Login              = lazy(() => import("./pages/Login"));
+const Register           = lazy(() => import("./pages/Register"));
+const BookAppointment    = lazy(() => import("./pages/BookAppointment"));
+const ViewAppointments   = lazy(() => import("./pages/ViewAppointments"));
+const PatientProfile     = lazy(() => import("./pages/PatientProfile"));
+const FindDoctors        = lazy(() => import("./pages/FindDoctors"));
+const DoctorProfile      = lazy(() => import("./pages/DoctorProfile"));
+const ViewDoctorProfile  = lazy(() => import("./pages/ViewDoctorProfile"));
+const NotFound           = lazy(() => import("./pages/NotFound"));
+const AdminPanel         = lazy(() => import("./pages/AdminPanel"));
+const ManageUsers        = lazy(() => import("./pages/admin/ManageUsers"));
+const ManageDoctors      = lazy(() => import("./pages/admin/ManageDoctors"));
+const ManageAppointments = lazy(() => import("./pages/admin/ManageAppointments"));
+const Settings           = lazy(() => import("./pages/admin/Settings"));
+
+// ── Reusable page spinner ─────────────────────────────────────────────────
+function PageLoader() {
+  return (
+    <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50">
+      <div className="relative w-16 h-16">
+        <div className="absolute inset-0 rounded-full border-4 border-primary/20" />
+        <div className="absolute inset-0 rounded-full border-4 border-primary border-t-transparent animate-spin" />
+      </div>
+      <p className="mt-4 text-gray-500 text-sm font-medium">Loading…</p>
+    </div>
+  );
+}
+
+// ── Wake the backend as soon as the app opens ────────────────────────────
+// Free-tier servers (Render/Railway) sleep after inactivity.
+// Pinging /actuator/health early means the server is usually awake
+// by the time the user clicks Login or Register.
+function useWakeBackend() {
+  useEffect(() => {
+    const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    // Ping the health endpoint silently — ignore errors (server may be starting up)
+    fetch(base.replace(/\/api$/, "") + "/actuator/health", {
+      method: "GET",
+      signal: AbortSignal.timeout(60000), // 60s — enough for cold start
+    }).catch(() => {});
+  }, []);
+}
 
 function App() {
   const location = useLocation();
+  useWakeBackend(); // ← silent ping in background
 
-  // Hide navbar for admin routes
   const hideNavbar = location.pathname.startsWith("/admin");
 
   return (
     <div className="min-h-screen flex flex-col bg-gray-50">
-      {/* Navbar */}
       {!hideNavbar && <Navbar />}
 
-      {/* Main content */}
       <main className="flex-grow w-full">
-        <Routes>
-          {/* Public routes */}
-          <Route path="/" element={<Home />} />
-          <Route path="/login" element={<Login />} />
-          <Route path="/register" element={<Register />} />
-          <Route path="/book-appointment" element={<BookAppointment />} />
-          <Route path="/appointments" element={<ViewAppointments />} />
-          <Route path="/profile" element={<PatientProfile />} />
-          <Route path="/find-doctors" element={<FindDoctors />} />
-          <Route path="/doctor/:id" element={<DoctorProfile />} />
-          <Route path="/viewdoc/:id" element={<ViewDoctorProfile />} />
+        <Suspense fallback={<PageLoader />}>
+          <Routes>
+            {/* Public routes */}
+            <Route path="/"                element={<Home />} />
+            <Route path="/login"           element={<Login />} />
+            <Route path="/register"        element={<Register />} />
+            <Route path="/book-appointment" element={<BookAppointment />} />
+            <Route path="/appointments"    element={<ViewAppointments />} />
+            <Route path="/profile"         element={<PatientProfile />} />
+            <Route path="/find-doctors"    element={<FindDoctors />} />
+            <Route path="/doctor/:id"      element={<DoctorProfile />} />
+            <Route path="/viewdoc/:id"     element={<ViewDoctorProfile />} />
 
-          {/* Admin routes */}
-          <Route path="/admin" element={<AdminPanel />}>
-            <Route path="users" element={<ManageUsers />} />
-            <Route path="doctors" element={<ManageDoctors />} />
-            <Route path="appointments" element={<ManageAppointments />} />
-            <Route path="settings" element={<Settings />} />
-          </Route>
+            {/* Admin routes */}
+            <Route path="/admin" element={<AdminPanel />}>
+              <Route path="users"        element={<ManageUsers />} />
+              <Route path="doctors"      element={<ManageDoctors />} />
+              <Route path="appointments" element={<ManageAppointments />} />
+              <Route path="settings"     element={<Settings />} />
+            </Route>
 
-          {/* Fallback route */}
-          <Route path="*" element={<NotFound />} />
-        </Routes>
+            {/* Fallback */}
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </Suspense>
       </main>
     </div>
   );

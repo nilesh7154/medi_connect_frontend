@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
 import { registerUser } from "../features/auth/authSlice";
 import {
@@ -10,13 +10,34 @@ import {
   FaEye,
   FaEyeSlash,
   FaHeartbeat,
+  FaSpinner,
+  FaWifi,
 } from "react-icons/fa";
+
+// ── Server wake-up status (same as Login) ────────────────────────────────
+function useServerStatus() {
+  const [status, setStatus] = useState("idle");
+  useEffect(() => {
+    setStatus("waking");
+    const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(base.replace(/\/api$/, "") + "/actuator/health", { signal: ctrl.signal })
+        .then((r) => setStatus(r.ok ? "ready" : "error"))
+        .catch(() => setStatus("error"));
+    }, 300);
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, []);
+  return status;
+}
 
 function Register() {
   const dispatch = useDispatch();
+  const navigate = useNavigate();
   const { loading, error, isAuthenticated, user } = useSelector(
     (state) => state.auth
   );
+  const serverStatus = useServerStatus();
 
   const [formData, setFormData] = useState({
     firstName: "",
@@ -78,7 +99,11 @@ function Register() {
     e.preventDefault();
     const formErrors = validateForm();
     if (Object.keys(formErrors).length === 0) {
-      dispatch(registerUser(formData));
+      dispatch(registerUser(formData)).then((res) => {
+        if (res.meta.requestStatus === "fulfilled") {
+          navigate("/"); // redirect to home after successful registration
+        }
+      });
     } else {
       setErrors(formErrors);
     }
@@ -87,6 +112,21 @@ function Register() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 to-accent/5 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8">
+
+        {/* Server status banner */}
+        {serverStatus === "waking" && (
+          <div className="flex items-center gap-3 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-3 text-sm">
+            <FaSpinner className="animate-spin flex-shrink-0" />
+            <span>Server is starting up — this takes ~30 seconds on first visit. Please wait…</span>
+          </div>
+        )}
+        {serverStatus === "ready" && (
+          <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm">
+            <FaWifi className="flex-shrink-0" />
+            <span>Server is online and ready!</span>
+          </div>
+        )}
+
         {/* Header */}
         <div className="text-center">
           <div className="flex justify-center items-center space-x-2 mb-4">
@@ -283,10 +323,11 @@ function Register() {
           {/* Submit */}
           <button
             type="submit"
-            className="w-full bg-primary text-white py-2 rounded-lg"
+            className="w-full bg-primary text-white py-2 rounded-lg flex items-center justify-center gap-2 disabled:opacity-70 disabled:cursor-not-allowed"
             disabled={loading}
           >
-            {loading ? "Registering..." : "Register"}
+            {loading && <FaSpinner className="animate-spin" />}
+            {loading ? "Registering…" : "Register"}
           </button>
 
           {/* Redux Feedback */}

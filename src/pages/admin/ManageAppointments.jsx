@@ -1,87 +1,76 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
+import { useDispatch, useSelector } from "react-redux";
+import {
+  fetchAllAppointments,
+  updateAppointmentStatusAsync,
+  cancelAppointment,
+} from "../../features/appointments/appointmentSlice";
+import { FaSpinner } from "react-icons/fa";
+
+const statusColor = (s = "") => {
+  switch (s.toLowerCase()) {
+    case "confirmed": case "booked": return "text-green-600";
+    case "cancelled":                return "text-red-600";
+    case "pending":                  return "text-yellow-600";
+    case "completed":                return "text-blue-600";
+    default:                         return "text-gray-600";
+  }
+};
 
 function ManageAppointments() {
-  const [appointments, setAppointments] = useState([]);
+  const dispatch = useDispatch();
+  const { list: appointments, loading, error } = useSelector((s) => s.appointments);
 
-  // Simulated data fetch (replace with API call later)
-  useEffect(() => {
-    const demoAppointments = [
-      {
-        id: 1,
-        patient: "Rahul Sharma",
-        doctor: "Dr. Nilesh Rathod",
-        date: "2025-09-20",
-        time: "10:30 AM",
-        status: "Pending",
-      },
-      {
-        id: 2,
-        patient: "Priya Patel",
-        doctor: "Dr. Amit Verma",
-        date: "2025-09-21",
-        time: "2:00 PM",
-        status: "Confirmed",
-      },
-      {
-        id: 3,
-        patient: "Sujit Kumar",
-        doctor: "Dr. Amol Joshi",
-        date: "2025-09-22",
-        time: "11:15 AM",
-        status: "Cancelled",
-      },
-    ];
-    setAppointments(demoAppointments);
-  }, []);
+  useEffect(() => { dispatch(fetchAllAppointments()); }, [dispatch]);
+
+  const confirm = (id) => dispatch(updateAppointmentStatusAsync({ id, status: "CONFIRMED" }));
+  const cancel  = (id) => dispatch(cancelAppointment(id));
 
   return (
     <div className="bg-white shadow rounded-lg p-4 sm:p-6">
-      <h2 className="text-xl sm:text-2xl font-bold mb-4 text-gray-800">
-        Manage Appointments
-      </h2>
+      <div className="flex justify-between items-center mb-4">
+        <h2 className="text-xl sm:text-2xl font-bold text-gray-800">Manage Appointments</h2>
+        <span className="text-sm text-gray-500">{appointments.length} total</span>
+      </div>
 
-      {appointments.length === 0 ? (
-        <p className="text-gray-500">No appointments found.</p>
-      ) : (
+      {loading && <div className="flex justify-center py-8"><FaSpinner className="animate-spin text-blue-500 text-3xl" /></div>}
+      {error && <p className="text-red-500 text-center py-4">{typeof error === "string" ? error : "Failed to load"}</p>}
+
+      {!loading && appointments.length === 0 && (
+        <p className="text-gray-500 text-center py-8">No appointments found.</p>
+      )}
+
+      {!loading && appointments.length > 0 && (
         <>
           {/* Desktop Table */}
           <div className="hidden sm:block overflow-x-auto">
             <table className="w-full border-collapse border border-gray-200 text-sm">
               <thead className="bg-blue-600 text-white">
                 <tr>
-                  <th className="border border-gray-200 px-4 py-2">ID</th>
-                  <th className="border border-gray-200 px-4 py-2">Patient</th>
-                  <th className="border border-gray-200 px-4 py-2">Doctor</th>
-                  <th className="border border-gray-200 px-4 py-2">Date</th>
-                  <th className="border border-gray-200 px-4 py-2">Time</th>
-                  <th className="border border-gray-200 px-4 py-2">Status</th>
-                  <th className="border border-gray-200 px-4 py-2">Actions</th>
+                  {["ID","Patient","Doctor","Specialty","Date","Time","Status","Actions"].map((h) => (
+                    <th key={h} className="border border-gray-200 px-4 py-2 text-left">{h}</th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
                 {appointments.map((appt) => (
-                  <tr key={appt.id} className="text-center hover:bg-gray-50">
-                    <td className="border px-4 py-2">{appt.id}</td>
-                    <td className="border px-4 py-2">{appt.patient}</td>
-                    <td className="border px-4 py-2">{appt.doctor}</td>
-                    <td className="border px-4 py-2">{appt.date}</td>
-                    <td className="border px-4 py-2">{appt.time}</td>
-                    <td
-                      className={`border px-4 py-2 font-semibold ${
-                        appt.status === "Confirmed"
-                          ? "text-green-600"
-                          : appt.status === "Cancelled"
-                          ? "text-red-600"
-                          : "text-yellow-600"
-                      }`}
-                    >
-                      {appt.status}
+                  <tr key={appt.id} className="hover:bg-gray-50">
+                    <td className="border px-4 py-2 text-gray-500 text-xs">{appt.id}</td>
+                    <td className="border px-4 py-2 font-medium">{appt.patientName || appt.patient || "—"}</td>
+                    <td className="border px-4 py-2">{appt.doctor || "—"}</td>
+                    <td className="border px-4 py-2 text-gray-500">{appt.specialty || "—"}</td>
+                    <td className="border px-4 py-2">{appt.date || "—"}</td>
+                    <td className="border px-4 py-2">{appt.time || "—"}</td>
+                    <td className={`border px-4 py-2 font-semibold ${statusColor(appt.status)}`}>
+                      {(appt.status || "").toUpperCase()}
                     </td>
                     <td className="border px-4 py-2 space-x-2">
-                      <button className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600">
+                      <button onClick={() => confirm(appt.id)}
+                        className="bg-green-500 text-white px-3 py-1 rounded hover:bg-green-600 text-xs">
                         Confirm
                       </button>
-                      <button className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600">
+                      <button onClick={() => cancel(appt.id)}
+                        className="bg-red-500 text-white px-3 py-1 rounded hover:bg-red-600 text-xs">
                         Cancel
                       </button>
                     </td>
@@ -94,43 +83,21 @@ function ManageAppointments() {
           {/* Mobile Cards */}
           <div className="sm:hidden space-y-4">
             {appointments.map((appt) => (
-              <div
-                key={appt.id}
-                className="border rounded-lg p-4 shadow-sm bg-gray-50"
-              >
+              <div key={appt.id} className="border rounded-lg p-4 shadow-sm bg-gray-50">
                 <div className="flex justify-between mb-2">
-                  <h3 className="font-semibold text-gray-800">
-                    {appt.patient}
-                  </h3>
-                  <span
-                    className={`text-sm font-semibold ${
-                      appt.status === "Confirmed"
-                        ? "text-green-600"
-                        : appt.status === "Cancelled"
-                        ? "text-red-600"
-                        : "text-yellow-600"
-                    }`}
-                  >
-                    {appt.status}
+                  <h3 className="font-semibold text-gray-800">{appt.patientName || appt.patient || "Patient"}</h3>
+                  <span className={`text-sm font-semibold ${statusColor(appt.status)}`}>
+                    {(appt.status || "").toUpperCase()}
                   </span>
                 </div>
-                <p className="text-gray-600 text-sm">
-                  <span className="font-medium">Doctor:</span> {appt.doctor}
-                </p>
-                <p className="text-gray-600 text-sm">
-                  <span className="font-medium">Date:</span> {appt.date}
-                </p>
-                <p className="text-gray-600 text-sm">
-                  <span className="font-medium">Time:</span> {appt.time}
-                </p>
-
+                <p className="text-gray-600 text-sm"><span className="font-medium">Doctor:</span> {appt.doctor || "—"}</p>
+                <p className="text-gray-600 text-sm"><span className="font-medium">Date:</span> {appt.date || "—"}</p>
+                <p className="text-gray-600 text-sm"><span className="font-medium">Time:</span> {appt.time || "—"}</p>
                 <div className="mt-3 flex gap-2">
-                  <button className="flex-1 bg-green-500 text-white py-1 rounded hover:bg-green-600 text-sm">
-                    Confirm
-                  </button>
-                  <button className="flex-1 bg-red-500 text-white py-1 rounded hover:bg-red-600 text-sm">
-                    Cancel
-                  </button>
+                  <button onClick={() => confirm(appt.id)}
+                    className="flex-1 bg-green-500 text-white py-1.5 rounded hover:bg-green-600 text-sm">Confirm</button>
+                  <button onClick={() => cancel(appt.id)}
+                    className="flex-1 bg-red-500 text-white py-1.5 rounded hover:bg-red-600 text-sm">Cancel</button>
                 </div>
               </div>
             ))}

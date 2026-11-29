@@ -1,8 +1,29 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { FaUser, FaLock, FaEye, FaEyeSlash, FaHeartbeat } from "react-icons/fa";
+import { FaUser, FaLock, FaEye, FaEyeSlash, FaHeartbeat, FaSpinner, FaWifi } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { loginUser } from "../features/auth/authSlice";
+
+// ── Show a "server waking up" banner if the first request is slow ─────────
+function useServerStatus() {
+  const [status, setStatus] = useState("idle"); // idle | waking | ready | error
+
+  useEffect(() => {
+    setStatus("waking");
+    const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      fetch(base.replace(/\/api$/, "") + "/actuator/health", {
+        signal: ctrl.signal,
+      })
+        .then((r) => setStatus(r.ok ? "ready" : "error"))
+        .catch(() => setStatus("error"));
+    }, 300); // small delay so we don't flash on fast connections
+    return () => { clearTimeout(timer); ctrl.abort(); };
+  }, []);
+
+  return status;
+}
 
 function Login() {
   const dispatch = useDispatch();
@@ -10,6 +31,7 @@ function Login() {
   const { loading, error, isAuthenticated, user } = useSelector(
     (state) => state.auth
   );
+  const serverStatus = useServerStatus();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -69,6 +91,21 @@ function Login() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-primary/5 to-accent/5 flex items-center justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="max-w-md w-full space-y-8 bg-white p-8 rounded-xl shadow-lg">
+
+        {/* Server status banner */}
+        {serverStatus === "waking" && (
+          <div className="flex items-center gap-3 bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-lg px-4 py-3 text-sm">
+            <FaSpinner className="animate-spin flex-shrink-0" />
+            <span>Server is starting up — this takes ~30 seconds on first visit. Please wait…</span>
+          </div>
+        )}
+        {serverStatus === "ready" && (
+          <div className="flex items-center gap-3 bg-green-50 border border-green-200 text-green-700 rounded-lg px-4 py-3 text-sm">
+            <FaWifi className="flex-shrink-0" />
+            <span>Server is online and ready!</span>
+          </div>
+        )}
+
         {/* Header */}
         <div className="text-center">
           <div className="flex justify-center items-center space-x-2 mb-4">
@@ -188,14 +225,19 @@ function Login() {
             <button
               type="submit"
               disabled={loading}
-              className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition duration-300 transform hover:scale-105"
+              className="group relative w-full flex justify-center items-center gap-2 py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-primary hover:bg-primary-dark focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition duration-300 transform hover:scale-105 disabled:opacity-70 disabled:cursor-not-allowed disabled:transform-none"
             >
-              {loading ? "Signing in..." : "Sign in"}
+              {loading && <FaSpinner className="animate-spin" />}
+              {loading ? "Signing in…" : "Sign in"}
             </button>
           </div>
 
           {/* Error from Redux */}
-          {error && <p className="text-red-600 text-center mt-2">{error}</p>}
+          {error && (
+            <p className="text-red-600 text-center mt-2 text-sm bg-red-50 border border-red-200 rounded-lg p-3">
+              {typeof error === "string" ? error : "Login failed. Please try again."}
+            </p>
+          )}
           {isAuthenticated && (
             <p className="text-green-600 text-center mt-2">
               Welcome back, {user?.name || user?.email} 🎉
