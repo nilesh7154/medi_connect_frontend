@@ -5,7 +5,7 @@ import { logout } from '../features/auth/authSlice';
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api',
   headers: { 'Content-Type': 'application/json' },
-  timeout: 15000  // 15s — accommodates cold-start on Render free tier
+  timeout: 45000  // 45s — accommodates cold-start on Render free tier
 });
 
 // Request interceptor — attach JWT token

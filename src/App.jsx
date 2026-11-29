@@ -2,9 +2,9 @@
 import React, { Suspense, lazy, useEffect } from "react";
 import { Routes, Route, useLocation } from "react-router-dom";
 import Navbar from "./components/Navbar";
+import Home from "./pages/Home";
 
-// ── Lazy-load every page (splits JS bundle → faster first load) ───────────
-const Home               = lazy(() => import("./pages/Home"));
+// ── Lazy-load secondary pages (splits JS bundle → faster first load) ─────
 const Login              = lazy(() => import("./pages/Login"));
 const Register           = lazy(() => import("./pages/Register"));
 const BookAppointment    = lazy(() => import("./pages/BookAppointment"));

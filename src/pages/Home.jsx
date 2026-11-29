@@ -57,6 +57,8 @@ function Home() {
               <img
                 src={heroImage}
                 alt="Medical professionals caring for patients"
+                fetchPriority="high"
+                decoding="async"
                 className="w-full h-[450px] md:h-[500px] object-cover rounded-2xl shadow-2xl"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-primary/30 to-transparent rounded-2xl"></div>
