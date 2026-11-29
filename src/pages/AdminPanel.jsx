@@ -26,12 +26,14 @@ function AdminPanel() {
     Promise.allSettled([
       API.get("/users"),
       API.get("/appointments"),
-    ]).then(([usersRes, apptRes]) => {
+      API.get("/doctors"),
+    ]).then(([usersRes, apptRes, docsRes]) => {
       const users = usersRes.status === "fulfilled" ? usersRes.value.data : [];
       const appts = apptRes.status === "fulfilled" ? apptRes.value.data : [];
+      const docs  = docsRes.status === "fulfilled"  ? docsRes.value.data  : [];
       setStats({
         users: Array.isArray(users) ? users.length : 0,
-        doctors: Array.isArray(users) ? users.filter((u) => u.role === "DOCTOR").length : 0,
+        doctors: Array.isArray(docs) ? docs.length : 0,
         appointments: Array.isArray(appts) ? appts.length : 0,
       });
     });

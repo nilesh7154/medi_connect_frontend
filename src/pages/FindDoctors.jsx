@@ -316,7 +316,7 @@ function FindDoctors() {
 
                       <div className="flex space-x-2">
                         <Link
-                          to={`/book-appointment?doctorId=${doctor.id}`}
+                          to={`/book-appointment?doctorId=${doctor.id}&doctor=${encodeURIComponent(doctor.name)}&specialty=${encodeURIComponent(doctor.specialty)}`}
                           className="flex-1 bg-primary hover:bg-primary-dark text-white font-medium py-2 px-4 rounded-lg text-center transition duration-300"
                         >
                           Book Now

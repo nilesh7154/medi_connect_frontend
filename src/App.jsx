@@ -13,6 +13,7 @@ const PatientProfile     = lazy(() => import("./pages/PatientProfile"));
 const FindDoctors        = lazy(() => import("./pages/FindDoctors"));
 const DoctorProfile      = lazy(() => import("./pages/DoctorProfile"));
 const ViewDoctorProfile  = lazy(() => import("./pages/ViewDoctorProfile"));
+const InfoPage           = lazy(() => import("./pages/InfoPage"));
 const NotFound           = lazy(() => import("./pages/NotFound"));
 const AdminPanel         = lazy(() => import("./pages/AdminPanel"));
 const ManageUsers        = lazy(() => import("./pages/admin/ManageUsers"));
@@ -71,6 +72,14 @@ function App() {
             <Route path="/find-doctors"    element={<FindDoctors />} />
             <Route path="/doctor/:id"      element={<DoctorProfile />} />
             <Route path="/viewdoc/:id"     element={<ViewDoctorProfile />} />
+            <Route path="/about"           element={<InfoPage />} />
+            <Route path="/blog"            element={<InfoPage />} />
+            <Route path="/faq"             element={<InfoPage />} />
+            <Route path="/support"         element={<InfoPage />} />
+            <Route path="/contact"         element={<InfoPage />} />
+            <Route path="/privacy-policy"  element={<InfoPage />} />
+            <Route path="/terms"           element={<InfoPage />} />
+            <Route path="/cookies"         element={<InfoPage />} />
 
             {/* Admin routes */}
             <Route path="/admin" element={<AdminPanel />}>

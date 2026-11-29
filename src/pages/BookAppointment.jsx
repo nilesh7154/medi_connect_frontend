@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
   FaCalendarAlt, FaClock, FaUserMd, FaUser,
   FaPhone, FaEnvelope, FaMapMarkerAlt, FaSpinner, FaCheckCircle,
@@ -10,6 +10,10 @@ import { bookAppointment, clearBookingSuccess } from "../features/appointments/a
 function BookAppointment() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const preselectedDoctorId = searchParams.get("doctorId");
+  const preselectedDoctor = searchParams.get("doctor") || "";
+  const preselectedSpecialty = searchParams.get("specialty") || "";
   const { loading, error, bookingSuccess } = useSelector((s) => s.appointments);
   const { user } = useSelector((s) => s.auth);
 
@@ -19,8 +23,8 @@ function BookAppointment() {
     phone: user?.phone || "",
     date: "",
     time: "",
-    doctor: "",
-    specialty: "",
+    doctor: preselectedDoctor,
+    specialty: preselectedSpecialty,
     reason: "",
     address: "",
   });
@@ -78,7 +82,7 @@ function BookAppointment() {
 
     // Build payload matching the backend Appointment model
     const payload = {
-      doctorId: null,          // Can be set when doctor selection is added
+      doctorId: preselectedDoctorId ? Number(preselectedDoctorId) : null,
       patientId: user?.id || null,
       patientPhone: formData.phone,
       date: formData.date,
