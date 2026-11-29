@@ -32,6 +32,17 @@ function Login() {
     (state) => state.auth
   );
   const serverStatus = useServerStatus();
+  const [isWakingUpNotice, setIsWakingUpNotice] = useState(false);
+
+  useEffect(() => {
+    let t;
+    if (loading) {
+      t = setTimeout(() => setIsWakingUpNotice(true), 3000);
+    } else {
+      setIsWakingUpNotice(false);
+    }
+    return () => clearTimeout(t);
+  }, [loading]);
 
   const [formData, setFormData] = useState({
     email: "",
@@ -230,6 +241,11 @@ function Login() {
               {loading && <FaSpinner className="animate-spin" />}
               {loading ? "Signing in…" : "Sign in"}
             </button>
+            {isWakingUpNotice && (
+              <p className="text-amber-800 text-xs bg-amber-50 p-3 rounded-lg border border-amber-200 mt-2 text-center animate-pulse">
+                ⏳ Connecting to server… If the free-tier backend was idle, cold-start takes ~30-40s on first load. Please wait!
+              </p>
+            )}
           </div>
 
           {/* Error from Redux */}

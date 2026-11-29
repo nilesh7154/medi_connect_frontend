@@ -36,16 +36,39 @@ function PageLoader() {
 
 // ── Wake the backend as soon as the app opens ────────────────────────────
 // Free-tier servers (Render/Railway) sleep after inactivity.
-// Pinging /actuator/health early means the server is usually awake
-// by the time the user clicks Login or Register.
+// Pinging /actuator/health keeps the backend warm and avoids cold-starts.
 function useWakeBackend() {
   useEffect(() => {
     const base = import.meta.env.VITE_API_BASE_URL || "http://localhost:8080/api";
-    // Ping the health endpoint silently — ignore errors (server may be starting up)
-    fetch(base.replace(/\/api$/, "") + "/actuator/health", {
-      method: "GET",
-      signal: AbortSignal.timeout(60000), // 60s — enough for cold start
-    }).catch(() => {});
+    const healthUrl = base.replace(/\/api$/, "") + "/actuator/health";
+
+    const ping = () => {
+      fetch(healthUrl, {
+        method: "GET",
+        signal: AbortSignal.timeout(60000), // 60s for cold start
+      }).catch(() => {});
+    };
+
+    // Ping immediately on page open
+    ping();
+
+    // Keep-alive: ping every 9 minutes so Render free tier doesn't sleep
+    const keepAlive = setInterval(ping, 9 * 60 * 1000);
+
+    // Preload critical route chunks during browser idle time for instant navigation
+    const preloadTimer = setTimeout(() => {
+      import("./pages/Login");
+      import("./pages/Register");
+      import("./pages/FindDoctors");
+      import("./pages/BookAppointment");
+      import("./pages/ViewAppointments");
+      import("./pages/PatientProfile");
+    }, 1200);
+
+    return () => {
+      clearInterval(keepAlive);
+      clearTimeout(preloadTimer);
+    };
   }, []);
 }
 
