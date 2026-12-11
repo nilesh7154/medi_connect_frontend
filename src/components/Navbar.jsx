@@ -23,6 +23,7 @@ export default function Navbar() {
 
   const displayName = user?.name || user?.email?.split("@")[0] || "User";
   const isAdmin = user?.role === "ADMIN";
+  const isDoctor = user?.role === "DOCTOR";
 
   const handleLogout = () => {
     dispatch(logout());
@@ -50,6 +51,7 @@ export default function Navbar() {
             <NavLink to="/find-doctors">Find Doctors</NavLink>
             <NavLink to="/book-appointment">Book Appointment</NavLink>
             <NavLink to="/appointments">My Appointments</NavLink>
+            {isDoctor && <NavLink to="/doctor-dashboard">Doctor Dashboard</NavLink>}
             {isAdmin && <NavLink to="/admin">Admin Panel</NavLink>}
 
             {isAuthenticated ? (
@@ -145,6 +147,7 @@ export default function Navbar() {
             <MobileNavLink to="/find-doctors" setMobileMenuOpen={setMobileMenuOpen}>Find Doctors</MobileNavLink>
             <MobileNavLink to="/book-appointment" setMobileMenuOpen={setMobileMenuOpen}>Book Appointment</MobileNavLink>
             <MobileNavLink to="/appointments" setMobileMenuOpen={setMobileMenuOpen}>My Appointments</MobileNavLink>
+            {isDoctor && <MobileNavLink to="/doctor-dashboard" setMobileMenuOpen={setMobileMenuOpen}>Doctor Dashboard</MobileNavLink>}
             {isAdmin && <MobileNavLink to="/admin" setMobileMenuOpen={setMobileMenuOpen}>Admin Panel</MobileNavLink>}
 
             {isAuthenticated ? (
