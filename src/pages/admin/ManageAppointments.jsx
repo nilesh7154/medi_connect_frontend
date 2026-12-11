@@ -201,7 +201,7 @@ function ManageAppointments() {
             <table className="w-full border-collapse border border-gray-200 text-xs">
               <thead className="bg-gray-100 text-gray-700">
                 <tr>
-                  {["ID", "Event", "Role", "Phone", "Status", "Twilio SID", "Error", "Action"].map((h) => (
+                  {["ID", "Channel", "Event", "Role", "Recipient", "Status", "Twilio SID", "Error", "Action"].map((h) => (
                     <th key={h} className="border px-3 py-2 text-left">{h}</th>
                   ))}
                 </tr>
@@ -210,9 +210,10 @@ function ManageAppointments() {
                 {notifications.slice(0, 25).map((n) => (
                   <tr key={n.id} className="hover:bg-gray-50">
                     <td className="border px-3 py-1.5">{n.id}</td>
+                    <td className="border px-3 py-1.5 font-semibold">{n.channel || "WHATSAPP"}</td>
                     <td className="border px-3 py-1.5 font-medium">{n.eventType}</td>
                     <td className="border px-3 py-1.5">{n.recipientRole}</td>
-                    <td className="border px-3 py-1.5">{n.recipientPhone || "—"}</td>
+                    <td className="border px-3 py-1.5">{n.recipientEmail || n.recipientPhone || "—"}</td>
                     <td className={`border px-3 py-1.5 font-semibold ${
                       n.status === "DELIVERED" || n.status === "SENT" || n.status === "QUEUED"
                         ? "text-green-600"
