@@ -11,6 +11,8 @@ function ManageDoctors() {
   const [newDoctor, setNewDoctor] = useState({
     name: "",
     specialization: "",
+    phone: "",
+    email: "",
     experience: "",
     fees: "",
     clinicAddress: "",
@@ -51,9 +53,13 @@ function ManageDoctors() {
       const payload = {
         name: newDoctor.name,
         specialization: newDoctor.specialization,
+        phone: newDoctor.phone || "",
+        email: newDoctor.email || "",
         experience: parseInt(newDoctor.experience, 10) || 0,
         fees: parseFloat(newDoctor.fees) || 0,
         clinicAddress: newDoctor.clinicAddress || "",
+        active: true,
+        available: true,
         latitude: 0,
         longitude: 0,
       };
@@ -62,6 +68,8 @@ function ManageDoctors() {
       setNewDoctor({
         name: "",
         specialization: "",
+        phone: "",
+        email: "",
         experience: "",
         fees: "",
         clinicAddress: "",
@@ -125,6 +133,22 @@ function ManageDoctors() {
             onChange={handleChange}
             className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
             required
+          />
+          <input
+            type="tel"
+            name="phone"
+            placeholder="WhatsApp Phone (e.g., +918530019387)"
+            value={newDoctor.phone}
+            onChange={handleChange}
+            className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
+          />
+          <input
+            type="email"
+            name="email"
+            placeholder="Doctor Email"
+            value={newDoctor.email}
+            onChange={handleChange}
+            className="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
           />
           <input
             type="number"

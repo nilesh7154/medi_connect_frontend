@@ -1,8 +1,8 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import {
   FaCalendarAlt, FaClock, FaUserMd, FaUser,
-  FaPhone, FaEnvelope, FaMapMarkerAlt, FaSpinner, FaCheckCircle,
+  FaPhone, FaEnvelope, FaMapMarkerAlt, FaSpinner, FaCheckCircle, FaStethoscope,
 } from "react-icons/fa";
 import { useDispatch, useSelector } from "react-redux";
 import { bookAppointment, clearBookingSuccess, clearAppointmentError } from "../features/appointments/appointmentSlice";
@@ -13,6 +13,7 @@ function BookAppointment() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedDoctorId = searchParams.get("doctorId") || "";
+  const preselectedSpecialty = searchParams.get("specialty") || "";
 
   const { loading, error, bookingSuccess } = useSelector((s) => s.appointments);
   const { user } = useSelector((s) => s.auth);
@@ -25,6 +26,7 @@ function BookAppointment() {
     phone: user?.phone || "",
     date: "",
     time: "",
+    specialty: preselectedSpecialty,
     doctorId: preselectedDoctorId,
     reason: "",
     address: "",
@@ -36,10 +38,23 @@ function BookAppointment() {
   useEffect(() => {
     dispatch(clearAppointmentError());
     API.get("/doctors?availableOnly=true")
-      .then((res) => setDoctors(Array.isArray(res.data) ? res.data : []))
+      .then((res) => {
+        const list = Array.isArray(res.data) ? res.data : [];
+        setDoctors(list);
+        if (preselectedDoctorId) {
+          const match = list.find((d) => String(d.id) === String(preselectedDoctorId));
+          if (match) {
+            setFormData((prev) => ({
+              ...prev,
+              specialty: match.specialization || prev.specialty,
+              doctorId: String(match.id),
+            }));
+          }
+        }
+      })
       .catch(() => setDoctors([]))
       .finally(() => setDoctorsLoading(false));
-  }, [dispatch]);
+  }, [dispatch, preselectedDoctorId]);
 
   useEffect(() => {
     if (bookingSuccess) {
@@ -51,6 +66,16 @@ function BookAppointment() {
     }
   }, [bookingSuccess, dispatch, navigate]);
 
+  const specializations = useMemo(() => {
+    const set = new Set(doctors.map((d) => d.specialization).filter(Boolean));
+    return Array.from(set).sort();
+  }, [doctors]);
+
+  const filteredDoctors = useMemo(() => {
+    if (!formData.specialty) return [];
+    return doctors.filter((d) => d.specialization === formData.specialty);
+  }, [doctors, formData.specialty]);
+
   const timeSlots = [
     "09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM",
     "11:00 AM", "11:30 AM", "12:00 PM", "12:30 PM",
@@ -61,8 +86,14 @@ function BookAppointment() {
   const selectedDoctor = doctors.find((d) => String(d.id) === String(formData.doctorId));
 
   const handleChange = (e) => {
-    setFormData({ ...formData, [e.target.name]: e.target.value });
-    if (errors[e.target.name]) setErrors({ ...errors, [e.target.name]: "" });
+    const { name, value } = e.target;
+    if (name === "specialty") {
+      setFormData({ ...formData, specialty: value, doctorId: "" });
+      setErrors({ ...errors, specialty: "", doctorId: "" });
+      return;
+    }
+    setFormData({ ...formData, [name]: value });
+    if (errors[name]) setErrors({ ...errors, [name]: "" });
   };
 
   const validateForm = () => {
@@ -71,7 +102,8 @@ function BookAppointment() {
     if (!formData.email) newErrors.email = "Email is required";
     else if (!/\S+@\S+\.\S+/.test(formData.email)) newErrors.email = "Email is invalid";
     if (!formData.phone) newErrors.phone = "WhatsApp phone number is required";
-    if (!formData.doctorId) newErrors.doctorId = "Please select a registered doctor";
+    if (!formData.specialty) newErrors.specialty = "Please select a specialization first";
+    if (!formData.doctorId) newErrors.doctorId = "Please select a doctor";
     if (!formData.date) newErrors.date = "Date is required";
     if (!formData.time) newErrors.time = "Time is required";
     if (!formData.reason) newErrors.reason = "Reason for visit is required";
@@ -102,7 +134,7 @@ function BookAppointment() {
       patientName: formData.patientName,
       email: formData.email,
       doctor: selectedDoctor?.name || "",
-      specialty: selectedDoctor?.specialization || "",
+      specialty: selectedDoctor?.specialization || formData.specialty,
       reason: formData.reason,
       address: formData.address,
     };
@@ -136,7 +168,7 @@ function BookAppointment() {
             <FaCalendarAlt className="text-primary text-2xl sm:text-3xl" />
           </div>
           <h1 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-2">Book an Appointment</h1>
-          <p className="text-base sm:text-lg text-gray-600">Select an available doctor and preferred time slot</p>
+          <p className="text-base sm:text-lg text-gray-600">Filter by specialization, then choose your doctor</p>
         </div>
 
         {!user?.id && (
@@ -201,21 +233,41 @@ function BookAppointment() {
             <div className="border-b border-gray-200 pb-6">
               <h2 className="text-xl font-semibold text-gray-900 mb-4">Appointment Details</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
-                <div className="md:col-span-2">
+                <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
-                    <FaUserMd className="inline mr-2" />Select Registered Doctor *
+                    <FaStethoscope className="inline mr-2" />1. Specialization *
+                  </label>
+                  <select name="specialty" value={formData.specialty} onChange={handleChange}
+                    disabled={doctorsLoading}
+                    className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
+                    <option value="">Select specialization first</option>
+                    {specializations.map((spec) => (
+                      <option key={spec} value={spec}>{spec}</option>
+                    ))}
+                  </select>
+                  {errors.specialty && <p className="text-sm text-red-600 mt-1">{errors.specialty}</p>}
+                </div>
+
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <FaUserMd className="inline mr-2" />2. Select Doctor *
                   </label>
                   {doctorsLoading ? (
-                    <div className="flex items-center gap-2 text-sm text-gray-500 py-2">
-                      <FaSpinner className="animate-spin" /> Loading available doctors…
+                    <div className="flex items-center gap-2 text-sm text-gray-500 py-3">
+                      <FaSpinner className="animate-spin" /> Loading doctors…
                     </div>
                   ) : (
                     <select name="doctorId" value={formData.doctorId} onChange={handleChange}
-                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary">
-                      <option value="">Select an available doctor</option>
-                      {doctors.map((d) => (
+                      disabled={!formData.specialty}
+                      className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary disabled:bg-gray-100 disabled:text-gray-500">
+                      <option value="">
+                        {formData.specialty
+                          ? `Select a ${formData.specialty} doctor`
+                          : "Select specialization first"}
+                      </option>
+                      {filteredDoctors.map((d) => (
                         <option key={d.id} value={d.id}>
-                          {d.name} — {d.specialization} {d.fees ? `(₹${d.fees})` : ""}
+                          {d.name} {d.fees ? `(₹${d.fees})` : ""} {d.clinicAddress ? `— ${d.clinicAddress}` : ""}
                         </option>
                       ))}
                     </select>
